@@ -37,11 +37,65 @@ marked for removal: 2 kernel(s) · 6 package(s) · 352 MiB
 
 ## Install
 
+### 1. Build from the source tree
+
 ```sh
 pnpm install     # or: npm install
 pnpm build       # or: npm run build  -> dist/index.js
 node dist/index.js
 ```
+
+### 2. Install it as a command
+
+```sh
+pnpm run install:global      # or: bash scripts/install.sh
+```
+
+The installer builds if `src/` is newer than `dist/`, copies the build (no sources, no
+`node_modules`) into your home directory and creates the two commands as symlinks. It
+installs **for the current user only** and never needs root:
+
+| what                    | where                                             |
+| ----------------------- | ------------------------------------------------- |
+| the program             | `~/.local/share/kernel-cleaner/`                   |
+| `kernel-cleaner`, `kclean` | `~/.local/bin/` (symlinks to `dist/index.js`)  |
+
+```sh
+kernel-cleaner           # the TUI
+kernel-cleaner --list    # or: kclean --list
+```
+
+To update after a `git pull`, run the same command again. To remove everything:
+
+```sh
+pnpm run uninstall:global   # or: bash scripts/install.sh --uninstall
+```
+
+Other installer options:
+
+| Option | Meaning |
+| --- | --- |
+| `--uninstall` | remove the symlinks and the installed files |
+| `--prefix DIR` | install the program somewhere else (default `~/.local/share/kernel-cleaner`) |
+| `--bin-dir DIR` | put the commands in another directory (default `~/.local/bin`) |
+| `--build` / `--no-build` | force a rebuild / use the existing `dist/` as it is |
+
+`XDG_DATA_HOME` and `XDG_BIN_HOME` are honoured, so a system wide install is possible too:
+
+```sh
+sudo env XDG_DATA_HOME=/usr/local/share XDG_BIN_HOME=/usr/local/bin bash scripts/install.sh
+```
+
+If `~/.local/bin` is not on your `PATH`, the installer says so and prints the line to add
+to your shell rc:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+If you prefer Node's own linking, the package declares `bin` entries, so
+`pnpm link --global` (or `npm install -g .`) also creates `kernel-cleaner` and `kclean` —
+in that case updates need `pnpm link --global` again after each build.
 
 Development (no build step):
 
@@ -52,7 +106,11 @@ pnpm typecheck
 ```
 
 This machine has no `npm` on PATH; `corepack pnpm install` works, or enable the corepack
-shims with `corepack enable pnpm`.
+shims with `corepack enable pnpm`. If the corepack shim fails with
+`Cannot find module .../pnpm/…/bin/pnpm.cjs` (corepack 0.24 against pnpm 12), you can still
+build with `node_modules/.bin/tsc -p tsconfig.json` and install with
+`bash scripts/install.sh` — the installer uses the local `tsc` and needs no package manager
+as long as `node_modules` is present.
 
 pnpm 12 and newer refuse to run dependency build scripts until you approve them. The
 decision is committed in `pnpm-workspace.yaml`:
@@ -74,6 +132,8 @@ kernel-cleaner [options]
 kernel-cleaner --list [--json]                  print the inventory, no TUI
 kernel-cleaner --remove <ver>[,<ver>...] --yes  scripted removal (warns first)
 ```
+
+`kclean` is the same program under a shorter name; both are created by the installer.
 
 | Option | Meaning |
 | --- | --- |
